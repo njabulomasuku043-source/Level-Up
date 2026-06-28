@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Level Up</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { background: #0a0a0f; color: #e8e0d0; font-family: Georgia, serif; overscroll-behavior: none; }
+    input { outline: none; }
+    button { cursor: pointer; font-family: Georgia, serif; }
+    ::-webkit-scrollbar { display: none; }
+
+    #app { max-width: 430px; margin: 0 auto; min-height: 100vh; position: relative; padding-bottom: 80px; }
+
+    /* HEADER */
+    .header { background: linear-gradient(135deg,#0f0f1a,#1a1225); padding: 20px 20px 12px; border-bottom: 1px solid #2a2040; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 40; }
+    .logo { font-size: 22px; font-weight: bold; letter-spacing: 3px; color: #c9a84c; }
+    .why-btn { background: linear-gradient(135deg,#8b0000,#cc0000); color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 12px; font-weight: bold; letter-spacing: 1px; box-shadow: 0 0 12px rgba(200,0,0,0.4); }
+
+    /* OVERLAY */
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 100; align-items: center; justify-content: center; padding: 24px; }
+    .overlay.show { display: flex; }
+    .overlay-card { background: #0f0a1a; border: 2px solid #8b0000; border-radius: 16px; padding: 24px; max-width: 380px; max-height: 80vh; overflow-y: auto; }
+    .overlay-title { color: #cc0000; font-size: 11px; letter-spacing: 2px; margin-bottom: 12px; text-transform: uppercase; }
+    .overlay-text { color: #e8e0d0; line-height: 1.8; font-size: 14px; }
+    .overlay-btn { background: #8b0000; color: #fff; border: none; border-radius: 8px; padding: 12px 18px; font-size: 13px; font-weight: bold; letter-spacing: 1px; margin-top: 16px; width: 100%; }
+
+    /* TABS CONTENT */
+    .section { padding: 20px 18px; }
+    .hidden { display: none; }
+
+    /* CARDS */
+    .card { background: #111120; border: 1px solid #1e1e30; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .gold-title { color: #c9a84c; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+    .vision-text { font-size: 14px; line-height: 1.8; color: #ccc8be; white-space: pre-wrap; }
+
+    /* STAT ROW */
+    .stat-row { display: flex; gap: 10px; margin-bottom: 14px; }
+    .stat-box { flex: 1; background: #111120; border-radius: 10px; padding: 14px; text-align: center; }
+    .stat-num { font-size: 28px; font-weight: bold; }
+    .stat-label { font-size: 10px; color: #666; letter-spacing: 1px; margin-top: 2px; text-transform: uppercase; }
+
+    /* BARS */
+    .bar { background: #1a1a2e; border-radius: 99px; height: 10px; overflow: hidden; margin-bottom: 4px; }
+    .bar-sm { background: #1a1a2e; border-radius: 99px; height: 6px; overflow: hidden; margin-bottom: 8px; }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.4s; }
+
+    /* INPUT / BTN */
+    .input { background: #1a1a2e; border: 1px solid #2a2040; color: #e8e0d0; border-radius: 8px; padding: 10px 14px; font-size: 15px; font-family: Georgia, serif; width: 100%; }
+    .input-sm { background: #1a1a2e; border: 1px solid #2a2040; color: #e8e0d0; border-radius: 7px; padding: 7px 10px; font-size: 13px; font-family: Georgia, serif; flex: 1; min-width: 0; }
+    .btn-gold { background: #c9a84c; color: #0a0a0f; border: none; border-radius: 7px; padding: 7px 14px; font-weight: bold; font-size: 13px; white-space: nowrap; }
+    .btn-green { background: #1a6b1a; color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-size: 13px; font-weight: bold; letter-spacing: 1px; white-space: nowrap; }
+    .flex-row { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+
+    /* HABIT ROWS */
+    .habit-toggle { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; margin-bottom: 8px; cursor: pointer; border: 1px solid #1e1e30; background: #0f0f1a; transition: background 0.2s, border-color 0.2s; }
+    .habit-toggle.done { background: #0d1f0d; border-color: #2a5c2a; }
+    .check-circle { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #333; background: transparent; display: flex; align-items: center; justify-content: font-size: 11px; color: #fff; flex-shrink: 0; justify-content: center; font-size: 11px; transition: all 0.2s; }
+    .check-circle.done { border-color: #4caf50; background: #4caf50; }
+    .habit-label { font-size: 14px; color: #aaa; flex: 1; transition: color 0.2s; }
+    .habit-label.done { color: #7ed87e; text-decoration: line-through; }
+
+    .habit-qty { border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; border: 1px solid #1e1e30; background: #0f0f1a; }
+    .habit-qty.partial { background: #140f00; border-color: #4a3a00; }
+    .habit-qty.done { background: #0d1f0d; border-color: #2a5c2a; }
+    .qty-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .qty-label { flex: 1; font-size: 14px; color: #ccc; }
+    .qty-label.done { color: #7ed87e; }
+    .qty-count { font-size: 12px; color: #c9a84c; font-weight: bold; min-width: 60px; text-align: right; }
+    .qty-count.done { color: #4caf50; }
+    .qty-input-row { display: flex; gap: 6px; }
+    .target-hit { font-size: 11px; color: #4caf50; letter-spacing: 1px; }
+
+    /* GROUP LABEL */
+    .group-label { font-size: 10px; color: #444; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+    .group-block { margin-bottom: 20px; }
+
+    /* MILESTONE */
+    .milestone { padding: 12px 14px; border-radius: 10px; margin-bottom: 8px; display: flex; gap: 12px; align-items: center; border: 1px solid #1e1e30; background: #0f0f1a; }
+    .milestone.done { background: #0a1a0a; border-color: #2a5c2a; }
+    .milestone.current { background: #1a120a; border-color: #6b4c00; }
+    .m-week { font-size: 10px; letter-spacing: 1px; color: #555; text-transform: uppercase; min-width: 48px; }
+    .m-week.done { color: #4caf50; }
+    .m-week.current { color: #c9a84c; }
+    .m-label { font-size: 13px; color: #666; flex: 1; }
+    .m-label.done { color: #7ed87e; }
+    .m-label.current { color: #e8e0d0; }
+    .m-now { font-size: 9px; color: #c9a84c; letter-spacing: 1px; }
+
+    /* HISTORY CARD */
+    .hist-card { background: #111120; border: 1px solid #1e1e30; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+    .hist-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .hist-date { font-size: 12px; color: #aaa; }
+    .hist-pct { font-size: 13px; font-weight: bold; }
+    .hist-meta { font-size: 11px; color: #555; margin-top: 6px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* NAV */
+    .nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: #0a0a0f; border-top: 1px solid #1e1e2e; display: flex; z-index: 50; }
+    .nav-btn { flex: 1; padding: 12px 4px; font-size: 10px; text-align: center; color: #555; background: none; border: none; border-bottom: 2px solid transparent; white-space: nowrap; letter-spacing: 0.5px; font-family: Georgia, serif; transition: color 0.2s; }
+    .nav-btn.active { color: #c9a84c; border-bottom-color: #c9a84c; }
+    .nav-icon { font-size: 18px; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo">LEVEL UP</div>
+    <button class="why-btn" onclick="showWhy()">🚨 MY WHY</button>
+  </div>
+
+  <!-- WHY OVERLAY -->
+  <div class="overlay" id="whyOverlay" onclick="hideWhy()">
+    <div class="overlay-card" onclick="event.stopPropagation()">
+      <div class="overlay-title">⚠ Emergency — Remember Your Why</div>
+      <div class="overlay-text">I am doing this because I refuse to live a life controlled by distraction, inconsistency, and wasted potential. I am building discipline now so that my future is not shaped by regret but by intention. Every day I choose to act, I am becoming someone who can trust himself, someone who follows through no matter how he feels. I want financial freedom, a strong body, a focused mind, and a close relationship with God, and I understand that none of these come from motivation—they come from execution. This journey is about becoming the kind of man who does what he says, even when it is difficult, because my future depends on what I do today, not what I intend to do someday.</div>
+      <button class="overlay-btn" onclick="hideWhy()">I Remember. Get Back To Work.</button>
+    </div>
+  </div>
+
+  <!-- VISION TAB -->
+  <div id="tab-vision" class="section">
+    <div class="card">
+      <div class="gold-title">✦ My Compelling Vision</div>
+      <div class="vision-text">Ten years from now, I am a disciplined, God-centered man who lives with purpose and integrity. My relationship with God is the foundation of every decision I make. I spend time in prayer, study His Word consistently, and strive to live according to His principles.
+
+I have built financial freedom through valuable skills, wise investments, and businesses that solve real problems. I am no longer worried about money because I learned discipline, patience, and consistent execution when I was young. I am a successful entrepreneur who creates opportunities not only for myself but for others as well.
+
+I am physically strong, healthy, and energetic. I train regularly, take care of my body, and have the confidence that comes from keeping promises to myself. My habits reflect self-respect and self-control.
+
+I am known as a person who follows through. When I commit to something, I do it. I do not rely on motivation; I rely on discipline. I continue improving every day, knowing that small actions compound into extraordinary results.
+
+Through my content, businesses, and example, I inspire young people to believe in themselves, work hard, and pursue meaningful goals. I share what I have learned about faith, discipline, learning, and success so that others can grow too.
+
+My family is proud of the man I have become. I provide for those I love, give generously, and use my success to make a positive impact. I am surrounded by ambitious, honest, and growth-oriented people who challenge me to become better.
+
+Most importantly, I have become the person I once dreamed of being: disciplined, faithful, healthy, financially free, and committed to a life of purpose. Every sacrifice, every early morning, every difficult season, and every small daily improvement was worth it.</div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD TAB -->
+  <div id="tab-dashboard" class="section hidden">
+    <div class="stat-row">
+      <div class="stat-box" style="border:1px solid #c9a84c33">
+        <div class="stat-num" style="color:#c9a84c" id="days-in">1</div>
+        <div class="stat-label">Days In</div>
+      </div>
+      <div class="stat-box" style="border:1px solid #4a90d933">
+        <div class="stat-num" style="color:#4a90d9" id="days-left">89</div>
+        <div class="stat-label">Days Left</div>
+      </div>
+      <div class="stat-box" style="border:1px solid #9b59b633">
+        <div class="stat-num" style="color:#9b59b6" id="current-week">Wk 1</div>
+        <div class="stat-label">Current</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="gold-title">💰 Revenue — $0 to $1,000</div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span style="color:#4caf50;font-size:22px;font-weight:bold" id="rev-display">$0.00</span>
+        <span style="color:#555;font-size:13px">/ $1,000</span>
+      </div>
+      <div class="bar"><div class="bar-fill" id="rev-bar" style="width:0%;background:linear-gradient(90deg,#1a6b1a,#4caf50)"></div></div>
+      <div style="font-size:11px;color:#555;margin-top:4px" id="rev-pct">0.0% of goal</div>
+      <div class="flex-row">
+        <input class="input" type="number" placeholder="Add revenue $" id="rev-input" style="margin:0" />
+        <button class="btn-green" onclick="addRevenue()">+ Add</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="gold-title">📊 Execution Score</div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:22px;font-weight:bold" id="exec-display">0%</span>
+        <span style="color:#555;font-size:12px">Target: 85%</span>
+      </div>
+      <div class="bar"><div class="bar-fill" id="exec-bar" style="width:0%"></div></div>
+      <div style="font-size:11px;color:#555;margin-top:4px">Avg across all tracked days</div>
+    </div>
+
+    <div class="card">
+      <div class="gold-title">📅 90-Day Sprint Progress</div>
+      <div class="bar"><div class="bar-fill" id="sprint-bar" style="width:1%;background:linear-gradient(90deg,#3a1a6b,#9b59b6)"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:#555;margin-top:4px">
+        <span>Day 1</span><span>Day 90</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECKIN TAB -->
+  <div id="tab-checkin" class="section hidden">
+    <div style="margin-bottom:10px">
+      <div class="gold-title" style="margin-bottom:4px">Today's Non-Negotiables</div>
+      <div style="font-size:12px;color:#555" id="checkin-meta">Loading...</div>
+    </div>
+    <div class="bar" style="margin-bottom:20px"><div class="bar-fill" id="today-bar" style="width:0%"></div></div>
+
+    <!-- PRAYER -->
+    <div class="group-block">
+      <div class="group-label">🙏 Prayer</div>
+      <div class="habit-toggle" id="toggle-pray1" onclick="toggleHabit('pray1')">
+        <div class="check-circle" id="circle-pray1"></div>
+        <span style="font-size:18px">🙏</span>
+        <span class="habit-label" id="label-pray1">Morning Prayer</span>
+      </div>
+      <div class="habit-toggle" id="toggle-pray2" onclick="toggleHabit('pray2')">
+        <div class="check-circle" id="circle-pray2"></div>
+        <span style="font-size:18px">🙏</span>
+        <span class="habit-label" id="label-pray2">Evening Prayer</span>
+      </div>
+    </div>
+
+    <!-- WORD -->
+    <div class="group-block">
+      <div class="group-label">📖 Word</div>
+      <div id="qty-bible"></div>
+    </div>
+
+    <!-- WORK -->
+    <div class="group-block">
+      <div class="group-label">💼 Work</div>
+      <div id="qty-deepwork"></div>
+      <div id="qty-outreach"></div>
+      <div id="qty-sales"></div>
+    </div>
+
+    <!-- FITNESS -->
+    <div class="group-block">
+      <div class="group-label">💪 Body</div>
+      <div id="qty-pushups"></div>
+      <div id="qty-situps"></div>
+      <div id="qty-squats"></div>
+    </div>
+  </div>
+
+  <!-- PLAN TAB -->
+  <div id="tab-plan" class="section hidden">
+    <div class="gold-title">🗺 12-Week Journey — $0 to $1,000</div>
+    <div style="font-size:12px;color:#555;margin-bottom:16px" id="plan-week-label">Currently on Week 1</div>
+    <div id="milestones-list"></div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div id="tab-history" class="section hidden">
+    <div class="gold-title">📈 Execution History</div>
+    <div id="history-list"><div style="color:#555;font-size:13px">No history yet. Complete your first check-in.</div></div>
+  </div>
+
+  <!-- NAV -->
+  <div class="nav">
+    <button class="nav-btn active" id="nav-vision" onclick="switchTab('vision')"><div class="nav-icon">🌟</div>Vision</button>
+    <button class="nav-btn" id="nav-dashboard" onclick="switchTab('dashboard')"><div class="nav-icon">📊</div>Dashboard</button>
+    <button class="nav-btn" id="nav-checkin" onclick="switchTab('checkin')"><div class="nav-icon">✅</div>Check In</button>
+    <button class="nav-btn" id="nav-plan" onclick="switchTab('plan')"><div class="nav-icon">🗺</div>Plan</button>
+    <button class="nav-btn" id="nav-history" onclick="switchTab('history')"><div class="nav-icon">📈</div>History</button>
+  </div>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const HABITS = [
+  { id: "pray1",    label: "Morning Prayer",  group: "pray",    icon: "🙏", type: "toggle" },
+  { id: "pray2",    label: "Evening Prayer",   group: "pray",    icon: "🙏", type: "toggle" },
+  { id: "bible",    label: "Bible Study",      group: "bible",   icon: "📖", type: "qty", target: 30,  unit: "min", placeholder: "mins read" },
+  { id: "deepwork", label: "Deep Work",        group: "work",    icon: "💻", type: "qty", target: 4,   unit: "hr",  placeholder: "hours worked" },
+  { id: "outreach", label: "Outreaches",       group: "work",    icon: "📤", type: "qty", target: 100, unit: "",    placeholder: "outreaches sent" },
+  { id: "sales",    label: "Sales Learning",   group: "work",    icon: "📚", type: "qty", target: 4,   unit: "hr",  placeholder: "hours studied" },
+  { id: "pushups",  label: "Push Ups",         group: "fitness", icon: "💪", type: "qty", target: 100, unit: "",    placeholder: "push ups done" },
+  { id: "situps",   label: "Sit Ups",          group: "fitness", icon: "🔥", type: "qty", target: 100, unit: "",    placeholder: "sit ups done" },
+  { id: "squats",   label: "Squats",           group: "fitness", icon: "⚡", type: "qty", target: 100, unit: "",    placeholder: "squats done" },
+];
+
+const MILESTONES = [
+  { week: 1,  label: "Build 3 guesthouse websites for free" },
+  { week: 2,  label: "Build Siterise portfolio/site + close 1 paying client" },
+  { week: 3,  label: "Build 1 site + close another paying client" },
+  { week: 4,  label: "Build 1 site + close another paying client" },
+  { week: 6,  label: "Build 1 site + close another paying client" },
+  { week: 7,  label: "Build 1 site + close another paying client" },
+  { week: 8,  label: "Build 1 site + close another paying client" },
+  { week: 12, label: "Final milestone — $1000 reached" },
+];
+
+function getStartDate() {
+  const s = localStorage.getItem("lu_start");
+  if (s) return new Date(s);
+  const d = new Date(); localStorage.setItem("lu_start", d.toISOString()); return d;
+}
+const START_DATE = getStartDate();
+
+function getTodayKey() { return new Date().toISOString().split("T")[0]; }
+
+function loadAllData() { try { return JSON.parse(localStorage.getItem("lu_data") || "{}"); } catch { return {}; } }
+function saveAllData(d) { localStorage.setItem("lu_data", JSON.stringify(d)); }
+
+function getDayInfo() {
+  const diff = Math.floor((new Date() - START_DATE) / 86400000);
+  const daysPassed = Math.min(diff + 1, 90);
+  const daysLeft = Math.max(90 - daysPassed, 0);
+  const currentWeek = Math.ceil(daysPassed / 7);
+  return { daysPassed, daysLeft, currentWeek };
+}
+
+function dayScore(habits) {
+  let points = 0;
+  HABITS.forEach(h => {
+    if (h.type === "toggle") { if (habits[h.id]) points += 1; }
+    else { points += Math.min(parseFloat(habits[h.id + "_val"] || 0) / h.target, 1); }
+  });
+  return points / HABITS.length;
+}
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let allData = loadAllData();
+let revenue = parseFloat(localStorage.getItem("lu_rev") || "0");
+let currentTab = "vision";
+
+function getTodayHabits() { return allData[getTodayKey()]?.habits || {}; }
+
+function updateHabit(key, value) {
+  const today = getTodayKey();
+  if (!allData[today]) allData[today] = { habits: {} };
+  if (!allData[today].habits) allData[today].habits = {};
+  allData[today].habits[key] = value;
+  saveAllData(allData);
+  renderCheckin();
+  if (currentTab === "dashboard") renderDashboard();
+}
+
+// ── TAB SWITCHING ─────────────────────────────────────────────────────────────
+const TABS = ["vision","dashboard","checkin","plan","history"];
+function switchTab(name) {
+  TABS.forEach(t => {
+    document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+    document.getElementById("nav-" + t).classList.toggle("active", t === name);
+  });
+  currentTab = name;
+  if (name === "dashboard") renderDashboard();
+  if (name === "checkin")   renderCheckin();
+  if (name === "plan")      renderPlan();
+  if (name === "history")   renderHistory();
+}
+
+// ── WHY OVERLAY ───────────────────────────────────────────────────────────────
+function showWhy() { document.getElementById("whyOverlay").classList.add("show"); }
+function hideWhy() { document.getElementById("whyOverlay").classList.remove("show"); }
+
+// ── REVENUE ───────────────────────────────────────────────────────────────────
+function addRevenue() {
+  const inp = document.getElementById("rev-input");
+  const amt = parseFloat(inp.value);
+  if (isNaN(amt) || amt <= 0) return;
+  revenue += amt;
+  localStorage.setItem("lu_rev", revenue.toString());
+  inp.value = "";
+  const today = getTodayKey();
+  if (!allData[today]) allData[today] = { habits: {} };
+  allData[today].revenue = (allData[today].revenue || 0) + amt;
+  saveAllData(allData);
+  renderDashboard();
+}
+
+// ── TOGGLE HABIT ──────────────────────────────────────────────────────────────
+function toggleHabit(id) {
+  const h = getTodayHabits();
+  updateHabit(id, !h[id]);
+}
+
+// ── QUANTITY ADD ──────────────────────────────────────────────────────────────
+function addQty(id, target) {
+  const inp = document.getElementById("input-" + id);
+  const n = parseFloat(inp.value);
+  if (isNaN(n) || n <= 0) return;
+  const h = getTodayHabits();
+  const current = parseFloat(h[id + "_val"] || 0);
+  updateHabit(id + "_val", Math.min(current + n, target * 2));
+  inp.value = "";
+}
+
+// ── RENDER DASHBOARD ──────────────────────────────────────────────────────────
+function renderDashboard() {
+  const { daysPassed, daysLeft, currentWeek } = getDayInfo();
+  document.getElementById("days-in").textContent = daysPassed;
+  document.getElementById("days-left").textContent = daysLeft;
+  document.getElementById("current-week").textContent = "Wk " + currentWeek;
+
+  const revPct = Math.min((revenue / 1000) * 100, 100);
+  document.getElementById("rev-display").textContent = "$" + revenue.toFixed(2);
+  document.getElementById("rev-bar").style.width = revPct + "%";
+  document.getElementById("rev-pct").textContent = revPct.toFixed(1) + "% of goal";
+
+  const days = Object.keys(allData);
+  let avgExec = 0;
+  if (days.length) {
+    avgExec = Math.round(days.reduce((s, d) => s + dayScore(allData[d]?.habits || {}), 0) / days.length * 100);
+  }
+  const execEl = document.getElementById("exec-display");
+  execEl.textContent = avgExec + "%";
+  execEl.style.color = avgExec >= 85 ? "#4caf50" : "#c9a84c";
+  const execBar = document.getElementById("exec-bar");
+  execBar.style.width = avgExec + "%";
+  execBar.style.background = avgExec >= 85 ? "#4caf50" : "#c9a84c";
+
+  document.getElementById("sprint-bar").style.width = Math.max((daysPassed / 90) * 100, 1) + "%";
+}
+
+// ── RENDER CHECKIN ────────────────────────────────────────────────────────────
+function renderCheckin() {
+  const h = getTodayHabits();
+  const score = Math.round(dayScore(h) * 100);
+
+  document.getElementById("checkin-meta").textContent = getTodayKey() + " · " + score + "% execution today";
+  const todayBar = document.getElementById("today-bar");
+  todayBar.style.width = score + "%";
+  todayBar.style.background = score >= 85 ? "#4caf50" : "#c9a84c";
+
+  // Toggle habits
+  ["pray1","pray2"].forEach(id => {
+    const done = !!h[id];
+    const row = document.getElementById("toggle-" + id);
+    const circle = document.getElementById("circle-" + id);
+    const label = document.getElementById("label-" + id);
+    row.classList.toggle("done", done);
+    circle.classList.toggle("done", done);
+    circle.textContent = done ? "✓" : "";
+    label.classList.toggle("done", done);
+  });
+
+  // Quantity habits
+  const qtyHabits = HABITS.filter(hb => hb.type === "qty");
+  qtyHabits.forEach(habit => {
+    const container = document.getElementById("qty-" + habit.id);
+    const current = parseFloat(h[habit.id + "_val"] || 0);
+    const pct = Math.min((current / habit.target) * 100, 100);
+    const done = current >= habit.target;
+    const partial = current > 0 && !done;
+    const barColor = done ? "#4caf50" : "#c9a84c";
+    const borderColor = done ? "#2a5c2a" : partial ? "#4a3a00" : "#1e1e30";
+    const bg = done ? "#0d1f0d" : partial ? "#140f00" : "#0f0f1a";
+
+    container.innerHTML = `
+      <div class="habit-qty ${done ? 'done' : partial ? 'partial' : ''}" style="border-color:${borderColor};background:${bg}">
+        <div class="qty-top">
+          <span style="font-size:18px">${habit.icon}</span>
+          <span class="qty-label ${done ? 'done' : ''}">${habit.label}</span>
+          <span class="qty-count ${done ? 'done' : ''}">${current}${habit.unit} / ${habit.target}${habit.unit}</span>
+        </div>
+        <div class="bar-sm"><div class="bar-fill" style="width:${pct}%;background:${barColor}"></div></div>
+        ${done
+          ? `<div class="target-hit">✓ TARGET HIT</div>`
+          : `<div class="qty-input-row">
+               <input class="input-sm" type="number" min="0" placeholder="${habit.placeholder}" id="input-${habit.id}" onkeydown="if(event.key==='Enter')addQty('${habit.id}',${habit.target})" />
+               <button class="btn-gold" onclick="addQty('${habit.id}',${habit.target})">+ Add</button>
+             </div>`
+        }
+      </div>`;
+  });
+}
+
+// ── RENDER PLAN ───────────────────────────────────────────────────────────────
+function renderPlan() {
+  const { currentWeek } = getDayInfo();
+  document.getElementById("plan-week-label").textContent = "Currently on Week " + currentWeek;
+  const list = document.getElementById("milestones-list");
+  list.innerHTML = MILESTONES.map(m => {
+    const done = currentWeek > m.week;
+    const cur  = currentWeek === m.week;
+    return `<div class="milestone ${done?'done':''} ${cur?'current':''}">
+      <div class="m-week ${done?'done':''} ${cur?'current':''}">${done?"✓":cur?"→":"○"} W${m.week}</div>
+      <div class="m-label ${done?'done':''} ${cur?'current':''}">${m.label}</div>
+      ${cur ? `<div class="m-now">NOW</div>` : ""}
+    </div>`;
+  }).join("");
+}
+
+// ── RENDER HISTORY ────────────────────────────────────────────────────────────
+function renderHistory() {
+  const days = Object.keys(allData).sort().reverse().slice(0, 30);
+  const list = document.getElementById("history-list");
+  if (!days.length) {
+    list.innerHTML = `<div style="color:#555;font-size:13px">No history yet. Complete your first check-in.</div>`;
+    return;
+  }
+  list.innerHTML = days.map(day => {
+    const h = allData[day]?.habits || {};
+    const pct = Math.round(dayScore(h) * 100);
+    const rev = allData[day]?.revenue || 0;
+    const outreaches = parseFloat(h["outreach_val"] || 0);
+    const deepwork   = parseFloat(h["deepwork_val"] || 0);
+    const barColor = pct >= 85 ? "#4caf50" : "#c9a84c";
+    const pctColor = pct >= 85 ? "#4caf50" : "#c9a84c";
+    return `<div class="hist-card">
+      <div class="hist-row">
+        <span class="hist-date">${day}</span>
+        <span class="hist-pct" style="color:${pctColor}">${pct}%</span>
+      </div>
+      <div class="bar"><div class="bar-fill" style="width:${pct}%;background:${barColor}"></div></div>
+      <div class="hist-meta">
+        ${outreaches > 0 ? `<span>📤 ${outreaches} outreaches</span>` : ""}
+        ${deepwork   > 0 ? `<span>💻 ${deepwork}hr deep work</span>` : ""}
+        ${rev        > 0 ? `<span style="color:#4caf50">💰 $${rev.toFixed(2)}</span>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+renderCheckin();
+renderDashboard();
+</script>
+</body>
+</html>
